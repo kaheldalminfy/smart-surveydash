@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.create_accreditation_improvement_plan(uuid,uuid,text,text) FROM anon;

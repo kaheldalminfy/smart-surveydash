@@ -18,6 +18,7 @@ import { AddStandardDialog } from "@/components/accreditation/AddStandardDialog"
 import { ComplianceProgress } from "@/components/accreditation/ComplianceProgress";
 import { ScopeSelector } from "@/components/accreditation/ScopeSelector";
 import { useAccreditationScope } from "@/lib/accreditationScope";
+import { AccreditationReportPanel } from "@/components/accreditation/AccreditationReportPanel";
 
 interface Framework {
   id: string;
@@ -352,6 +353,16 @@ const AccreditationFramework = () => {
             )}
           </CardContent>
         </Card>
+        {scope.ready && (
+          <AccreditationReportPanel
+            framework={framework}
+            programId={scope.programId}
+            year={scope.year}
+            roles={scope.roles}
+            programs={scope.programs}
+            revision={standards}
+          />
+        )}
       </main>
 
       <AddStandardDialog
