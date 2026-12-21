@@ -12,3 +12,8 @@
 - [x] Add authenticated aggregate-only accreditation AI analysis.
 - [x] Integrate accreditation heatmap, radar, evidence and plan progress into comparison.
 - [x] Test calculations, permissions and signed-in flows.
+
+# Selected security findings
+- [x] Pin search paths for the four selected email queue functions.
+- [x] Limit survey-course reads to visible parent surveys.
+- [x] Verify transactional email and reader/owner access tests; basic security re-scan passed; update only the five selected findings.

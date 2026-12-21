@@ -36,6 +36,13 @@
       "when": 1796212877478,
       "tag": "0004_restrict_accreditation_plan_function",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797850799488,
+      "tag": "0005_fix_selected_email_paths_and_survey_course_reads",
+      "breakpoints": true
     }
   ]
 }
