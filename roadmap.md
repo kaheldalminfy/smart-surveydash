@@ -17,3 +17,8 @@
 - [x] Pin search paths for the four selected email queue functions.
 - [x] Limit survey-course reads to visible parent surveys.
 - [x] Verify transactional email and reader/owner access tests; basic security re-scan passed; update only the five selected findings.
+
+# Official program coordinator accounts
+- [x] Create six official coordinator accounts and verify their seven program assignments in the admin screen and stored roles; healthcare uses one account for both degrees. Manager roles remain unchanged.
+- [ ] Create the English program account after the user supplies its correct email; preserve current English coordinator access meanwhile.
+- [ ] Revoke replaced personal coordinator assignments only after the user confirms successful access with the new official accounts. Temporary passwords can be reissued through the existing admin password-reset control.
