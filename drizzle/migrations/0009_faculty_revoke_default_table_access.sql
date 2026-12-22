@@ -1,0 +1,1 @@
+REVOKE ALL ON public.faculty_complaints,public.faculty_complaint_secrets,public.faculty_complaint_events,public.faculty_complaint_attachments FROM anon,authenticated; REVOKE ALL ON public.faculty_complaint_permissions FROM anon,authenticated; GRANT SELECT ON public.faculty_complaint_permissions TO authenticated;

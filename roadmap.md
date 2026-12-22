@@ -28,3 +28,8 @@
 - [x] Add admin disable/enable for accounts (sign-in blocked, data kept); verified with a throwaway account: login, blocked, re-enabled from the screen, self-disable refused.
 - [x] Transfer the 55 surveys created by the five departed coordinators to each program's personal representative; official program accounts keep full access through their coordinator role. Before/after comparison showed no other change.
 - [x] Disable sign-in for the five departed coordinator accounts; Huda, Estabraq and Khaled stay enabled. Their private survey templates were not moved.
+
+# Faculty complaints
+- [ ] Add isolated confidential records, capability tracking, scoped permissions and audited transitions.
+- [ ] Add submission, tracking, management, private files, event emails and Huda-only archive/export.
+- [ ] Verify public and signed-in flows, exclusion/deadline rules, files and student regression; email delivery test authorized only to ahmed.alfaitory@limu.edu.ly.

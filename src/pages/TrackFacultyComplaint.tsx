@@ -1,0 +1,15 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { LanguageToggle } from '@/components/LanguageToggle';
+import { Button } from '@/components/ui/button';
+import { Card,CardContent,CardHeader,CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import FacultyComplaintView from '@/components/faculty-complaints/FacultyComplaintView';
+import { facultyCall,facultyError,type FacultyDetail } from '@/lib/facultyComplaints';
+export default function TrackFacultyComplaint(){const {language}=useLanguage();const ar=language==='ar';const tx=(a:string,b:string)=>ar?a:b;const [reference,setReference]=useState(''),[token,setToken]=useState(''),[lookup,setLookup]=useState<{reference:string;token:string;attempt:string}|null>(null);
+ const detail=useQuery({queryKey:['faculty','public-detail',lookup?.reference,lookup?.attempt],queryFn:()=>facultyCall<FacultyDetail>('detail',{reference:lookup!.reference},lookup!.token),enabled:!!lookup,retry:false,gcTime:0});
+ return <main className="min-h-screen bg-background" dir={ar?'rtl':'ltr'}><header className="border-b bg-card"><div className="mx-auto flex max-w-3xl justify-between p-5"><Link to="/submit-faculty-complaint">{tx('تقديم شكوى','Submit complaint')}</Link><LanguageToggle/></div></header><div className="mx-auto max-w-3xl space-y-5 p-5 sm:p-8"><h1 className="text-3xl font-bold">{tx('متابعة شكوى عضو هيئة تدريس','Track a faculty complaint')}</h1><Card className="print:hidden"><CardHeader><CardTitle>{tx('بيانات المتابعة السرية','Private tracking details')}</CardTitle></CardHeader><CardContent><form className="space-y-4" onSubmit={e=>{e.preventDefault();setLookup({reference:reference.trim().toUpperCase(),token:token.trim(),attempt:crypto.randomUUID()});}}><div><Label htmlFor="track-reference">{tx('رقم الشكوى','Complaint reference')}</Label><Input id="track-reference" required value={reference} onChange={e=>setReference(e.target.value)} dir="ltr" autoComplete="off"/></div><div><Label htmlFor="track-token">{tx('وسيلة المتابعة السرية','Secret tracking code')}</Label><Input id="track-token" required type="password" value={token} onChange={e=>setToken(e.target.value)} autoComplete="off"/></div><p className="text-sm text-muted-foreground">{tx('لا تشارك الوسيلة السرية. لا يمكن فتح الشكوى برقمها أو البريد وحده.','Do not share your secret code. A reference or email alone cannot open the complaint.')}</p><Button type="submit" disabled={detail.isFetching}>{tx('عرض حالة الشكوى','View complaint status')}</Button>{detail.isError&&<p role="alert" className="text-destructive">{facultyError(detail.error,language)}</p>}</form></CardContent></Card>{detail.isFetching&&<p role="status">{tx('جارٍ تحميل الحالة…','Loading status…')}</p>}{detail.data&&lookup&&<FacultyComplaintView key={detail.data.complaint.id} data={detail.data} token={lookup.token} onRefresh={()=>void detail.refetch()}/>}</div></main>;
+}

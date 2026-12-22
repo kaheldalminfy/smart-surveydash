@@ -43,6 +43,34 @@
       "when": 1797850799488,
       "tag": "0005_fix_selected_email_paths_and_survey_course_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797941083635,
+      "tag": "0006_faculty_complaints_confidential_workflow",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797941187054,
+      "tag": "0007_faculty_private_storage_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797941335661,
+      "tag": "0008_faculty_tracking_and_upload_retries",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797941458667,
+      "tag": "0009_faculty_revoke_default_table_access",
+      "breakpoints": true
     }
   ]
 }

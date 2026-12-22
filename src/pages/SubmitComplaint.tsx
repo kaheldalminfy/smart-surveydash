@@ -365,7 +365,10 @@ const SubmitComplaint = () => {
                     <Label htmlFor="complainantType">{t('complaints.complainantType')} *</Label>
                     <Select
                       value={formData.complainantType}
-                      onValueChange={(value) => setFormData({ ...formData, complainantType: value })}
+                      onValueChange={(value) => {
+                        if (value === "faculty") { navigate("/submit-faculty-complaint"); return; }
+                        setFormData({ ...formData, complainantType: value });
+                      }}
                     >
                       <SelectTrigger>
                         <SelectValue placeholder={language === 'ar' ? "اختر نوع المشتكي" : "Select complainant type"} />

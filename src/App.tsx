@@ -16,6 +16,9 @@ const Surveys = lazy(() => import("./pages/Surveys"));
 const Reports = lazy(() => import("./pages/Reports"));
 const TakeSurvey = lazy(() => import("./pages/TakeSurvey"));
 const SurveyComplete = lazy(() => import("./pages/SurveyComplete"));
+const FacultyComplaints = lazy(() => import("./pages/FacultyComplaints"));
+const SubmitFacultyComplaint = lazy(() => import("./pages/SubmitFacultyComplaint"));
+const TrackFacultyComplaint = lazy(() => import("./pages/TrackFacultyComplaint"));
 const Complaints = lazy(() => import("./pages/Complaints"));
 const SubmitComplaint = lazy(() => import("./pages/SubmitComplaint"));
 const ComplaintSubmitted = lazy(() => import("./pages/ComplaintSubmitted"));
@@ -53,6 +56,9 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/take/:id" element={<TakeSurvey />} />
             <Route path="/survey-complete" element={<SurveyComplete />} />
+            <Route path="/submit-faculty-complaint" element={<SubmitFacultyComplaint />} />
+            <Route path="/faculty-complaints/track" element={<TrackFacultyComplaint />} />
+            <Route path="/faculty-complaints" element={<ProtectedRoute><FacultyComplaints /></ProtectedRoute>} />
             <Route path="/submit-complaint" element={<SubmitComplaint />} />
             <Route path="/complaint-submitted" element={<ComplaintSubmitted />} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />

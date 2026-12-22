@@ -584,6 +584,254 @@ export type Database = {
         }
         Relationships: []
       }
+      faculty_complaint_attachments: {
+        Row: {
+          complaint_id: string
+          created_at: string
+          id: string
+          mime_type: string
+          name: string
+          path: string
+          size: number
+          uploaded: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          complaint_id: string
+          created_at?: string
+          id?: string
+          mime_type: string
+          name: string
+          path: string
+          size: number
+          uploaded?: boolean
+        }
+        Update: {
+          complaint_id?: string
+          created_at?: string
+          id?: string
+          mime_type?: string
+          name?: string
+          path?: string
+          size?: number
+          uploaded?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "faculty_complaint_attachments_complaint_id_fkey"
+            columns: ["complaint_id"]
+            isOneToOne: false
+            referencedRelation: "faculty_complaints"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      faculty_complaint_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          complaint_id: string
+          created_at: string
+          id: string
+          is_public: boolean
+          notes: string
+          notification_result: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          complaint_id: string
+          created_at?: string
+          id?: string
+          is_public?: boolean
+          notes?: string
+          notification_result?: Json | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          complaint_id?: string
+          created_at?: string
+          id?: string
+          is_public?: boolean
+          notes?: string
+          notification_result?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "faculty_complaint_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "faculty_complaint_events_complaint_id_fkey"
+            columns: ["complaint_id"]
+            isOneToOne: false
+            referencedRelation: "faculty_complaints"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      faculty_complaint_permissions: {
+        Row: {
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          role: string
+          user_id: string
+        }
+        Update: {
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "faculty_complaint_permissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      faculty_complaint_secrets: {
+        Row: {
+          complaint_id: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          complaint_id: string
+          token_hash: string
+        }
+        Update: {
+          complaint_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "faculty_complaint_secrets_complaint_id_fkey"
+            columns: ["complaint_id"]
+            isOneToOne: true
+            referencedRelation: "faculty_complaints"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      faculty_complaints: {
+        Row: {
+          acknowledged_at: string | null
+          acknowledgment_due_at: string
+          archived_at: string | null
+          category: string
+          closed_at: string | null
+          complainant_email: string
+          complainant_name: string
+          course: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision: string | null
+          description: string
+          excluded_user_ids: string[]
+          extended_due_at: string | null
+          extension_reason: string | null
+          id: string
+          phone: string
+          program_id: string
+          reconsideration_pending: boolean
+          reference: string
+          referred_at: string | null
+          resolution_due_at: string
+          respondent_name: string
+          respondent_types: string[]
+          status: string
+          subject: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledged_at?: string | null
+          acknowledgment_due_at?: string
+          archived_at?: string | null
+          category: string
+          closed_at?: string | null
+          complainant_email: string
+          complainant_name: string
+          course: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision?: string | null
+          description: string
+          excluded_user_ids?: string[]
+          extended_due_at?: string | null
+          extension_reason?: string | null
+          id?: string
+          phone: string
+          program_id: string
+          reconsideration_pending?: boolean
+          reference: string
+          referred_at?: string | null
+          resolution_due_at?: string
+          respondent_name: string
+          respondent_types: string[]
+          status?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          acknowledgment_due_at?: string
+          archived_at?: string | null
+          category?: string
+          closed_at?: string | null
+          complainant_email?: string
+          complainant_name?: string
+          course?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision?: string | null
+          description?: string
+          excluded_user_ids?: string[]
+          extended_due_at?: string | null
+          extension_reason?: string | null
+          id?: string
+          phone?: string
+          program_id?: string
+          reconsideration_pending?: boolean
+          reference?: string
+          referred_at?: string | null
+          resolution_due_at?: string
+          respondent_name?: string
+          respondent_types?: string[]
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "faculty_complaints_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "faculty_complaints_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       indicator_evidence: {
         Row: {
           created_at: string | null
@@ -1351,6 +1599,18 @@ export type Database = {
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
+      }
+      faculty_complaint_api: {
+        Args: { p_action: string; p_payload?: Json; p_token?: string }
+        Returns: Json
+      }
+      faculty_complaint_notification_targets: {
+        Args: { p_event: string }
+        Returns: Json
+      }
+      faculty_complaint_role: {
+        Args: { p_complaint: string; p_user: string }
+        Returns: string
       }
       finalize_public_complaint_attachments: {
         Args: {

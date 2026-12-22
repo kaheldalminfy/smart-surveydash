@@ -1,0 +1,6 @@
+import * as React from 'npm:react@18.3.1'
+import { Body, Button, Container, Head, Heading, Html, Preview, Text } from 'npm:@react-email/components@0.0.22'
+import type { TemplateEntry } from './registry.ts'
+interface Props { reference?: string; complaintUrl?: string; action?: string }
+const Email = ({ reference, complaintUrl }: Props) => <Html lang="ar" dir="rtl"><Head /><Preview>تحديث في مسار شكاوى أعضاء هيئة التدريس</Preview><Body style={{ backgroundColor: '#ffffff', fontFamily: 'Tahoma, Arial, sans-serif' }}><Container style={{ padding: '28px', maxWidth: '600px' }}><Heading>منظومة الجودة — شكاوى أعضاء هيئة التدريس</Heading><Text>تم تسجيل إجراء جديد للشكوى {reference}. حفاظًا على السرية، لا تتضمن الرسالة تفاصيل الشكوى أو مرفقاتها.</Text><Text>يمكن للمسؤول المخول الدخول إلى المنظومة، ولمقدم الشكوى استخدام رقمه ووسيلة المتابعة السرية. لا تشارك وسيلة المتابعة مع أي شخص.</Text>{complaintUrl && <Button href={complaintUrl} style={{ backgroundColor: '#0f172a', color: '#ffffff', padding: '12px 20px', borderRadius: '6px' }}>فتح المنظومة</Button>}</Container></Body></Html>
+export const template = { component: Email, subject: 'تحديث شكوى أعضاء هيئة التدريس', displayName: 'تحديث سري لشكاوى أعضاء هيئة التدريس', previewData: { reference: 'FC-EXAMPLE', complaintUrl: 'https://quality-hss.ly/faculty-complaints/track' } } satisfies TemplateEntry

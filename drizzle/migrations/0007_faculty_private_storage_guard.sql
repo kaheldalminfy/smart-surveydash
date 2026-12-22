@@ -1,0 +1,1 @@
+CREATE POLICY "Faculty files require verified signed access" ON storage.objects AS RESTRICTIVE FOR ALL TO anon,authenticated USING (bucket_id <> 'faculty-complaint-attachments') WITH CHECK (bucket_id <> 'faculty-complaint-attachments');

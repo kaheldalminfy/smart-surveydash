@@ -329,6 +329,12 @@ const Dashboard = () => {
                       {t('dashboard.manageComplaints')}
                     </Button>
                   </Link>
+                  <Link to="/faculty-complaints">
+                    <Button variant="outline" className="w-full justify-start">
+                      <AlertCircle className="h-4 w-4 ml-2" />
+                      {language === "ar" ? "شكاوى أعضاء هيئة التدريس" : "Faculty complaints"}
+                    </Button>
+                  </Link>
                   <Link to="/comparison">
                     <Button variant="outline" className="w-full justify-start">
                       <BarChart className="h-4 w-4 ml-2" />
