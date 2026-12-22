@@ -21,4 +21,6 @@
 # Official program coordinator accounts
 - [x] Create six official coordinator accounts and verify their seven program assignments in the admin screen and stored roles; healthcare uses one account for both degrees. Manager roles remain unchanged.
 - [ ] Create the English program account after the user supplies its correct email; preserve current English coordinator access meanwhile.
-- [ ] Revoke replaced personal coordinator assignments only after the user confirms successful access with the new official accounts. Temporary passwords can be reissued through the existing admin password-reset control.
+- [x] Create the six approved personal representative accounts and verify coordinator assignments; preserve Nairoz, Esaad and all official accounts.
+- [x] Revoke only the approved old coordinator assignments after verifying the new accounts; preserve admin, dean, manager and English assignments specified in the approved plan.
+- [x] Verify exact before/after role differences, admin display, all six real temporary-password logins and program-scope checks; deliver supervisor letter and separate password file. Old-account logins were not exercised; existing creator/public access policies remain unchanged.
