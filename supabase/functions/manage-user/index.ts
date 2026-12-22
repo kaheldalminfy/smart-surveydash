@@ -1,4 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from 'npm:zod@3';
+
+const setDisabledSchema = z.object({
+  userId: z.string().uuid(),
+  disabled: z.boolean(),
+});
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -135,6 +141,66 @@ Deno.serve(async (req) => {
 
         return new Response(
           JSON.stringify({ success: true, tempPassword }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      case "set_user_disabled": {
+        const parsed = setDisabledSchema.safeParse(params);
+        if (!parsed.success) {
+          return new Response(
+            JSON.stringify({ error: "Invalid request", fields: parsed.error.flatten().fieldErrors }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        const { userId, disabled } = parsed.data;
+
+        // An admin must never lock themselves out
+        if (userId === requestingUser.id) {
+          return new Response(
+            JSON.stringify({ error: "You cannot disable your own account" }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        // A disabled account keeps its data but cannot sign in until re-enabled
+        const { error: banError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+          ban_duration: disabled ? "876000h" : "none",
+        });
+
+        if (banError) {
+          return new Response(
+            JSON.stringify({ error: banError.message }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        return new Response(
+          JSON.stringify({ success: true, userId, disabled }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      case "list_disabled_users": {
+        const disabledIds: string[] = [];
+        const perPage = 1000;
+        for (let page = 1; ; page++) {
+          const { data, error: listError } = await supabaseAdmin.auth.admin.listUsers({ page, perPage });
+          if (listError) {
+            return new Response(
+              JSON.stringify({ error: listError.message }),
+              { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+            );
+          }
+          for (const authUser of data.users) {
+            const bannedUntil = (authUser as { banned_until?: string | null }).banned_until;
+            if (bannedUntil && new Date(bannedUntil).getTime() > Date.now()) disabledIds.push(authUser.id);
+          }
+          if (data.users.length < perPage) break;
+        }
+
+        return new Response(
+          JSON.stringify({ success: true, disabledIds }),
           { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }

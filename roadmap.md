@@ -24,3 +24,7 @@
 - [x] Create the six approved personal representative accounts and verify coordinator assignments; preserve Nairoz, Esaad and all official accounts.
 - [x] Revoke only the approved old coordinator assignments after verifying the new accounts; preserve admin, dean, manager and English assignments specified in the approved plan.
 - [x] Verify exact before/after role differences, admin display, all six real temporary-password logins and program-scope checks; deliver supervisor letter and separate password file. Old-account logins were not exercised; existing creator/public access policies remain unchanged.
+# Departed coordinator accounts
+- [x] Add admin disable/enable for accounts (sign-in blocked, data kept); verified with a throwaway account: login, blocked, re-enabled from the screen, self-disable refused.
+- [x] Transfer the 55 surveys created by the five departed coordinators to each program's personal representative; official program accounts keep full access through their coordinator role. Before/after comparison showed no other change.
+- [x] Disable sign-in for the five departed coordinator accounts; Huda, Estabraq and Khaled stay enabled. Their private survey templates were not moved.

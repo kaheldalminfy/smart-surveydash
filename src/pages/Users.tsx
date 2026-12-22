@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { UserCog, Mail, Settings, Trash2, UserPlus, KeyRound } from "lucide-react";
+import { UserCog, Mail, Settings, Trash2, UserPlus, KeyRound, Ban, UserCheck } from "lucide-react";
 import DashboardButton from "@/components/DashboardButton";
 import UserRolesDialog from "@/components/UserRolesDialog";
 import AddUserDialog from "@/components/AddUserDialog";
@@ -59,12 +59,47 @@ export default function Users() {
   const [addUserDialogOpen, setAddUserDialogOpen] = useState(false);
   const [resetPasswordDialogOpen, setResetPasswordDialogOpen] = useState(false);
   const [userToResetPassword, setUserToResetPassword] = useState<UserProfile | null>(null);
+  const [disabledIds, setDisabledIds] = useState<Set<string>>(new Set());
+  const [userToToggle, setUserToToggle] = useState<UserProfile | null>(null);
+  const [toggling, setToggling] = useState(false);
 
   useEffect(() => {
     checkAdminRole();
     loadPrograms();
     loadUsers();
+    loadDisabledUsers();
   }, []);
+
+  const loadDisabledUsers = async () => {
+    const { data, error } = await supabase.functions.invoke("manage-user", { body: { action: "list_disabled_users" } });
+    if (error || data?.error) return;
+    setDisabledIds(new Set<string>(data.disabledIds || []));
+  };
+
+  const handleToggleDisabled = async () => {
+    if (!userToToggle) return;
+    const disable = !disabledIds.has(userToToggle.id);
+    setToggling(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-user", {
+        body: { action: "set_user_disabled", userId: userToToggle.id, disabled: disable },
+      });
+      if (error) throw error;
+      if (data.error) throw new Error(data.error);
+      toast({
+        title: disable
+          ? (language === 'ar' ? "تم تعطيل الحساب" : "Account disabled")
+          : (language === 'ar' ? "تم تفعيل الحساب" : "Account enabled"),
+        description: userToToggle.full_name || userToToggle.email,
+      });
+      setUserToToggle(null);
+      await loadDisabledUsers();
+    } catch (error: any) {
+      toast({ title: t('common.error'), description: error.message || (language === 'ar' ? "تعذر تغيير حالة الحساب" : "Could not change the account status"), variant: "destructive" });
+    } finally {
+      setToggling(false);
+    }
+  };
 
   const checkAdminRole = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -223,7 +258,14 @@ export default function Users() {
               <TableBody>
                 {users.map((user) => (
                   <TableRow key={user.id}>
-                    <TableCell className="font-medium">{user.full_name || t('users.notSet')}</TableCell>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2">
+                        <span className={disabledIds.has(user.id) ? "text-muted-foreground" : undefined}>{user.full_name || t('users.notSet')}</span>
+                        {disabledIds.has(user.id) && (
+                          <Badge variant="outline" className="border-destructive text-destructive">{language === 'ar' ? "معطّل" : "Disabled"}</Badge>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Mail className="h-4 w-4 text-muted-foreground" />
@@ -258,6 +300,15 @@ export default function Users() {
                             <Button variant="outline" size="sm" onClick={() => openResetPasswordDialog(user)} className="text-amber-600 hover:text-amber-700 hover:bg-amber-50">
                               <KeyRound className="h-4 w-4" />
                             </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setUserToToggle(user)}
+                              aria-label={disabledIds.has(user.id) ? (language === 'ar' ? "تفعيل الحساب" : "Enable account") : (language === 'ar' ? "تعطيل الحساب" : "Disable account")}
+                              title={disabledIds.has(user.id) ? (language === 'ar' ? "تفعيل الحساب" : "Enable account") : (language === 'ar' ? "تعطيل الحساب" : "Disable account")}
+                            >
+                              {disabledIds.has(user.id) ? <UserCheck className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
+                            </Button>
                             <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(user)} className="text-destructive hover:text-destructive hover:bg-destructive/10">
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -282,6 +333,32 @@ export default function Users() {
       {userToResetPassword && (
         <ResetPasswordDialog open={resetPasswordDialogOpen} onOpenChange={setResetPasswordDialogOpen} userId={userToResetPassword.id} userName={userToResetPassword.full_name || userToResetPassword.email} onPasswordReset={loadUsers} />
       )}
+
+      <AlertDialog open={!!userToToggle} onOpenChange={(open) => { if (!open && !toggling) setUserToToggle(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {userToToggle && disabledIds.has(userToToggle.id)
+                ? (language === 'ar' ? "تفعيل الحساب" : "Enable account")
+                : (language === 'ar' ? "تعطيل الحساب" : "Disable account")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {userToToggle && disabledIds.has(userToToggle.id)
+                ? (language === 'ar' ? "سيتمكن هذا المستخدم من الدخول إلى المنظومة مجددًا:" : "This user will be able to sign in again:")
+                : (language === 'ar' ? "لن يتمكن هذا المستخدم من الدخول إلى المنظومة، وتبقى بياناته محفوظة ويمكن تفعيله لاحقًا:" : "This user will not be able to sign in. Their data is kept and the account can be enabled later:")}
+              {" "}"{userToToggle?.full_name || userToToggle?.email}"
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={toggling}>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={(e) => { e.preventDefault(); handleToggleDisabled(); }} disabled={toggling}>
+              {userToToggle && disabledIds.has(userToToggle.id)
+                ? (language === 'ar' ? "تفعيل" : "Enable")
+                : (language === 'ar' ? "تعطيل" : "Disable")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
