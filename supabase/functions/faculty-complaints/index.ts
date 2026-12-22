@@ -47,6 +47,10 @@ Deno.serve(async req => {
     const messages = (targets.recipients || []).map((r: { user_id: string; email: string }) => ({ key: r.user_id, email: r.email, link: `https://quality-hss.ly/faculty-complaints?id=${targets.complaint_id}` }))
     if (targets.complainant_email) messages.push({ key: 'complainant', email: targets.complainant_email, link: 'https://quality-hss.ly/faculty-complaints/track' })
     for (const m of messages) {
+     if (m.key !== 'complainant') {
+      const { data: liveRole, error: roleError } = await admin.rpc('faculty_complaint_role', { p_user: m.key, p_complaint: targets.complaint_id })
+      if (roleError || !liveRole) continue
+     }
      notifications.requested++
      const { data: sent, error: sendError } = await admin.functions.invoke('send-transactional-email', { body: {
       templateName: 'faculty-complaint-event', recipientEmail: m.email, idempotencyKey: `faculty-${targets.event_id}-${m.key}`,
@@ -56,6 +60,9 @@ Deno.serve(async req => {
      else notifications.queued++
     }
    }
+  }
+  if (notifications && data?.event_id) {
+   await admin.from('faculty_complaint_notification_attempts').insert({ event_id: data.event_id, ...notifications })
   }
   return json({ ...data, notifications })
  } catch {

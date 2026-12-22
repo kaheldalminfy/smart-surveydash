@@ -30,6 +30,6 @@
 - [x] Disable sign-in for the five departed coordinator accounts; Huda, Estabraq and Khaled stay enabled. Their private survey templates were not moved.
 
 # Faculty complaints
-- [ ] Add isolated confidential records, capability tracking, scoped permissions and audited transitions.
-- [ ] Add submission, tracking, management, private files, event emails and Huda-only archive/export.
-- [ ] Verify public and signed-in flows, exclusion/deadline rules, files and student regression; email delivery test authorized only to ahmed.alfaitory@limu.edu.ly.
+- [x] Add isolated confidential records, capability tracking, scoped permissions and audited transitions.
+- [x] Add submission, tracking, management, private files, event emails and Huda-only archive/export.
+- [x] Verify public pages, real Huda management/CSV download, global-admin exclusion and student faculty-option redirect; 20 unit tests passed. Transactional live-data checks covered submission/tracking, deadlines, lists/export, decisions, joint/name exclusions, file declarations/retries and immutable history, with all test data rolled back. Authorized Ahmed email has a sent record. Full browser submission with actual attachment transfer and every real-account screen were not exercised.

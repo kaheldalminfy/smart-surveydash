@@ -675,6 +675,42 @@ export type Database = {
           },
         ]
       }
+      faculty_complaint_notification_attempts: {
+        Row: {
+          created_at: string
+          event_id: string
+          failed: number
+          id: string
+          queued: number
+          requested: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_id: string
+          failed: number
+          id?: string
+          queued: number
+          requested: number
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          failed?: number
+          id?: string
+          queued?: number
+          requested?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "faculty_complaint_notification_attempts_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "faculty_complaint_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       faculty_complaint_permissions: {
         Row: {
           role: string

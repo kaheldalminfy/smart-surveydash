@@ -1,79 +1,4 @@
-CREATE TABLE public.faculty_complaint_permissions (
- user_id uuid PRIMARY KEY REFERENCES public.profiles(id), role text NOT NULL CHECK(role IN ('dean','vice_dean','quality'))
-);
-GRANT SELECT ON public.faculty_complaint_permissions TO authenticated;
-GRANT ALL ON public.faculty_complaint_permissions TO service_role;
-ALTER TABLE public.faculty_complaint_permissions ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Read own faculty permission" ON public.faculty_complaint_permissions FOR SELECT TO authenticated USING(user_id=(select auth.uid()));
-INSERT INTO public.faculty_complaint_permissions(user_id,role)
-SELECT id, CASE lower(email) WHEN 'ahmed.alfaitory@limu.edu.ly' THEN 'vice_dean' WHEN 'huda.alomami@limu.edu.ly' THEN 'quality' ELSE 'dean' END
-FROM public.profiles WHERE lower(email) IN ('ahmed.alfaitory@limu.edu.ly','huda.alomami@limu.edu.ly','mohammed.benseleem@limu.edu.ly');
-
-CREATE TABLE public.faculty_complaints (
- id uuid PRIMARY KEY DEFAULT gen_random_uuid(), reference text NOT NULL UNIQUE,
- program_id uuid NOT NULL REFERENCES public.programs(id), complainant_name text NOT NULL, complainant_email text NOT NULL,
- phone text NOT NULL, course text NOT NULL, category text NOT NULL CHECK(category IN ('academic','administrative','technical','professional')),
- subject text NOT NULL, description text NOT NULL, respondent_name text NOT NULL, respondent_types text[] NOT NULL,
- excluded_user_ids uuid[] NOT NULL DEFAULT '{}', status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','in_progress','decided','closed','conflict_hold')),
- created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
- acknowledgment_due_at timestamptz NOT NULL DEFAULT (now()+interval '24 hours'), resolution_due_at timestamptz NOT NULL DEFAULT (now()+interval '240 hours'),
- acknowledged_at timestamptz, referred_at timestamptz, decision text, decided_by uuid REFERENCES public.profiles(id), decided_at timestamptz,
- closed_at timestamptz, archived_at timestamptz, extended_due_at timestamptz, extension_reason text, reconsideration_pending boolean NOT NULL DEFAULT false
-);
-CREATE INDEX faculty_complaints_program_created_idx ON public.faculty_complaints(program_id,created_at DESC,id);
-CREATE INDEX faculty_complaints_status_created_idx ON public.faculty_complaints(status,created_at DESC,id);
-CREATE INDEX faculty_complaints_decided_by_idx ON public.faculty_complaints(decided_by);
-GRANT ALL ON public.faculty_complaints TO service_role;
-ALTER TABLE public.faculty_complaints ENABLE ROW LEVEL SECURITY;
-
-CREATE TABLE public.faculty_complaint_secrets (
- complaint_id uuid PRIMARY KEY REFERENCES public.faculty_complaints(id), token_hash text NOT NULL UNIQUE
-);
-GRANT ALL ON public.faculty_complaint_secrets TO service_role;
-ALTER TABLE public.faculty_complaint_secrets ENABLE ROW LEVEL SECURITY;
-CREATE TABLE public.faculty_complaint_events (
- id uuid PRIMARY KEY DEFAULT gen_random_uuid(), complaint_id uuid NOT NULL REFERENCES public.faculty_complaints(id),
- action text NOT NULL, notes text NOT NULL DEFAULT '', is_public boolean NOT NULL DEFAULT false,
- actor_id uuid REFERENCES public.profiles(id), created_at timestamptz NOT NULL DEFAULT now(), notification_result jsonb
-);
-CREATE INDEX faculty_events_complaint_created_idx ON public.faculty_complaint_events(complaint_id,created_at,id);
-CREATE INDEX faculty_events_actor_idx ON public.faculty_complaint_events(actor_id);
-GRANT ALL ON public.faculty_complaint_events TO service_role;
-ALTER TABLE public.faculty_complaint_events ENABLE ROW LEVEL SECURITY;
-CREATE TABLE public.faculty_complaint_attachments (
- id uuid PRIMARY KEY DEFAULT gen_random_uuid(), complaint_id uuid NOT NULL REFERENCES public.faculty_complaints(id),
- name text NOT NULL, path text NOT NULL UNIQUE, mime_type text NOT NULL, size bigint NOT NULL,
- uploaded boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX faculty_attachments_complaint_idx ON public.faculty_complaint_attachments(complaint_id,created_at,id);
-GRANT ALL ON public.faculty_complaint_attachments TO service_role;
-ALTER TABLE public.faculty_complaint_attachments ENABLE ROW LEVEL SECURITY;
-
-CREATE FUNCTION public.faculty_complaint_role(p_user uuid,p_complaint uuid) RETURNS text
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$
-DECLARE c public.faculty_complaints; r text; n text;
-BEGIN
- IF p_user IS NULL THEN RETURN NULL; END IF;
- SELECT * INTO c FROM public.faculty_complaints WHERE id=p_complaint;
- IF NOT FOUND OR p_user=ANY(c.excluded_user_ids) THEN RETURN NULL; END IF;
- SELECT role INTO r FROM public.faculty_complaint_permissions WHERE user_id=p_user;
- IF r=ANY(c.respondent_types) THEN RETURN NULL; END IF;
- IF c.status='conflict_hold' AND r IS DISTINCT FROM 'quality' THEN RETURN NULL; END IF;
- IF r IS NOT NULL THEN RETURN r; END IF;
- IF 'program_manager'=ANY(c.respondent_types) THEN RETURN NULL; END IF;
- IF EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=p_user AND role='program_manager' AND program_id=c.program_id) THEN RETURN 'program_manager'; END IF;
- RETURN NULL;
-END $$;
-REVOKE ALL ON FUNCTION public.faculty_complaint_role(uuid,uuid) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.faculty_complaint_role(uuid,uuid) TO service_role;
-
-CREATE FUNCTION public.faculty_complaint_no_delete() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$
-BEGIN RAISE EXCEPTION 'faculty_history_is_immutable' USING ERRCODE='42501'; END $$;
-REVOKE ALL ON FUNCTION public.faculty_complaint_no_delete() FROM PUBLIC,anon,authenticated;
-CREATE TRIGGER faculty_no_delete BEFORE DELETE ON public.faculty_complaints FOR EACH ROW EXECUTE FUNCTION public.faculty_complaint_no_delete();
-CREATE TRIGGER faculty_events_immutable BEFORE DELETE OR UPDATE ON public.faculty_complaint_events FOR EACH ROW EXECUTE FUNCTION public.faculty_complaint_no_delete();
-
-CREATE FUNCTION public.faculty_complaint_api(p_action text,p_payload jsonb DEFAULT '{}'::jsonb,p_token text DEFAULT NULL) RETURNS jsonb
+CREATE OR REPLACE FUNCTION public.faculty_complaint_api(p_action text,p_payload jsonb DEFAULT '{}'::jsonb,p_token text DEFAULT NULL) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE c public.faculty_complaints; uid uuid:=auth.uid(); r text; cid uuid; eid uuid; notes text;
  result jsonb; a public.faculty_complaint_attachments; types text[]; excluded uuid[]; cnt integer; secret_valid boolean:=false;
@@ -100,8 +25,8 @@ BEGIN
    OR coalesce(cardinality(types),0) NOT BETWEEN 1 AND 8
    OR NOT types <@ ARRAY['dean','vice_dean','quality','program_manager','student','faculty','staff','other']::text[] THEN RAISE EXCEPTION 'invalid_complaint_fields'; END IF;
   SELECT coalesce(array_agg(id),'{}'::uuid[]) INTO excluded FROM public.profiles WHERE
-   lower(regexp_replace(coalesce(full_name,''),'[[:space:][:punct:]]','','g'))=lower(regexp_replace(p_payload->>'respondent_name','[[:space:][:punct:]]','','g'))
-   OR lower(email)=lower(btrim(p_payload->>'respondent_name'));
+   (length(regexp_replace(coalesce(full_name,''),'[[:space:][:punct:]]','','g'))>=3 AND position(lower(regexp_replace(full_name,'[[:space:][:punct:]]','','g')) in lower(regexp_replace(p_payload->>'respondent_name','[[:space:][:punct:]]','','g')))>0)
+   OR (email IS NOT NULL AND position(lower(email) in lower(p_payload->>'respondent_name'))>0);
   INSERT INTO public.faculty_complaints(id,reference,program_id,complainant_name,complainant_email,phone,course,category,subject,description,respondent_name,respondent_types,excluded_user_ids,status)
   VALUES(cid,'FC-'||to_char(now(),'YYYY')||'-'||upper(substr(replace(cid::text,'-',''),1,12)),(p_payload->>'program_id')::uuid,btrim(p_payload->>'name'),lower(btrim(p_payload->>'email')),btrim(p_payload->>'phone'),btrim(p_payload->>'course'),p_payload->>'category',btrim(p_payload->>'subject'),btrim(p_payload->>'description'),btrim(p_payload->>'respondent_name'),types,excluded,
    CASE WHEN ('dean'=ANY(types) OR EXISTS(SELECT 1 FROM public.faculty_complaint_permissions WHERE role='dean' AND user_id=ANY(excluded))) AND ('vice_dean'=ANY(types) OR EXISTS(SELECT 1 FROM public.faculty_complaint_permissions WHERE role='vice_dean' AND user_id=ANY(excluded))) THEN 'conflict_hold' ELSE 'pending' END) RETURNING * INTO c;
@@ -117,21 +42,22 @@ BEGIN
   page_no:=greatest(0,least(100000,coalesce((p_payload->>'page')::integer,0)));
   filter_status:=nullif(p_payload->>'status',''); filter_program:=nullif(p_payload->>'program_id','')::uuid; search_text:=left(coalesce(p_payload->>'search',''),200);
   IF p_action='stats' THEN
-   SELECT jsonb_build_object('total',count(*),'pending',count(*) FILTER(WHERE status='pending'),'in_progress',count(*) FILTER(WHERE status='in_progress'),'closed',count(*) FILTER(WHERE status='closed'),'overdue',count(*) FILTER(WHERE status NOT IN ('closed','decided') AND now()>coalesce(extended_due_at,resolution_due_at)),'by_category',coalesce((SELECT jsonb_object_agg(category,n) FROM(SELECT category,count(*) n FROM public.faculty_complaints WHERE public.faculty_complaint_role(uid,id) IS NOT NULL GROUP BY category)s),'{}'::jsonb),'average_hours',avg(extract(epoch FROM(decided_at-created_at))/3600) FILTER(WHERE decided_at IS NOT NULL)) INTO result FROM public.faculty_complaints WHERE public.faculty_complaint_role(uid,id) IS NOT NULL;
+   SELECT jsonb_build_object('total',count(*),'pending',count(*) FILTER(WHERE status='pending'),'in_progress',count(*) FILTER(WHERE status='in_progress'),'closed',count(*) FILTER(WHERE status='closed'),'overdue',count(*) FILTER(WHERE status NOT IN ('closed','decided') AND now()>coalesce(extended_due_at,resolution_due_at)),'by_category',coalesce((SELECT jsonb_object_agg(category,n) FROM(SELECT category,count(*) n FROM public.faculty_complaints WHERE public.faculty_complaint_role(uid,id) IS NOT NULL GROUP BY category)s),'{}'::jsonb),'by_program',coalesce((SELECT jsonb_agg(jsonb_build_object('name',p.name,'count',n)) FROM (SELECT program_id,count(*) n FROM public.faculty_complaints WHERE public.faculty_complaint_role(uid,id) IS NOT NULL GROUP BY program_id)s JOIN public.programs p ON p.id=s.program_id),'[]'::jsonb),'average_hours',avg(extract(epoch FROM(decided_at-created_at))/3600) FILTER(WHERE decided_at IS NOT NULL)) INTO result FROM public.faculty_complaints WHERE public.faculty_complaint_role(uid,id) IS NOT NULL;
    RETURN result;
   END IF;
   SELECT count(*) INTO cnt FROM public.faculty_complaints WHERE public.faculty_complaint_role(uid,id) IS NOT NULL AND (filter_status IS NULL OR status=filter_status) AND (filter_program IS NULL OR program_id=filter_program) AND (search_text='' OR subject ILIKE '%'||search_text||'%' OR reference ILIKE '%'||search_text||'%');
   SELECT coalesce(jsonb_agg(to_jsonb(s)),'[]'::jsonb) INTO result FROM(
-   SELECT c.id,c.reference,c.subject,c.category,c.status,c.program_id,p.name AS program_name,c.created_at,c.acknowledgment_due_at,c.acknowledged_at,c.resolution_due_at,c.extended_due_at,c.decided_at,c.archived_at,c.closed_at,
-    CASE WHEN p_action='export' THEN c.complainant_name END AS complainant_name,CASE WHEN p_action='export' THEN c.decision END AS decision
-   FROM public.faculty_complaints c JOIN public.programs p ON p.id=c.program_id WHERE public.faculty_complaint_role(uid,c.id) IS NOT NULL AND (filter_status IS NULL OR c.status=filter_status) AND (filter_program IS NULL OR c.program_id=filter_program) AND (search_text='' OR c.subject ILIKE '%'||search_text||'%' OR c.reference ILIKE '%'||search_text||'%') ORDER BY c.created_at DESC,c.id LIMIT 30 OFFSET page_no*30
+   SELECT fc.id,fc.reference,fc.subject,fc.category,fc.status,fc.program_id,p.name AS program_name,fc.created_at,fc.acknowledgment_due_at,fc.acknowledged_at,fc.resolution_due_at,fc.extended_due_at,fc.decided_at,fc.archived_at,fc.closed_at,
+    CASE WHEN p_action='export' THEN fc.complainant_name END AS complainant_name,CASE WHEN p_action='export' THEN fc.decision END AS decision
+   FROM public.faculty_complaints c JOIN public.programs p ON p.id=fc.program_id WHERE public.faculty_complaint_role(uid,fc.id) IS NOT NULL AND (filter_status IS NULL OR fc.status=filter_status) AND (filter_program IS NULL OR fc.program_id=filter_program) AND (search_text='' OR fc.subject ILIKE '%'||search_text||'%' OR fc.reference ILIKE '%'||search_text||'%') ORDER BY fc.created_at DESC,fc.id LIMIT 30 OFFSET page_no*30
   )s;
   IF p_action='export' THEN
    INSERT INTO public.faculty_complaint_events(complaint_id,action,actor_id) SELECT (item->>'id')::uuid,'exported',uid FROM jsonb_array_elements(result)item;
   END IF;
   RETURN jsonb_build_object('items',result,'total',cnt);
  END IF;
- cid:=(p_payload->>'id')::uuid;
+ cid:=nullif(p_payload->>'id','')::uuid;
+ IF cid IS NULL THEN SELECT id INTO cid FROM public.faculty_complaints WHERE reference=upper(btrim(p_payload->>'reference')); END IF;
  SELECT * INTO c FROM public.faculty_complaints WHERE id=cid FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'access_denied' USING ERRCODE='42501'; END IF;
  r:=public.faculty_complaint_role(uid,cid);
@@ -146,7 +72,10 @@ BEGIN
   IF p_action='prepare_file' THEN
    IF NOT secret_valid THEN RAISE EXCEPTION 'complainant_only'; END IF;
    IF c.status IN ('closed','decided') THEN RAISE EXCEPTION 'complaint_not_open'; END IF;
+   IF (p_payload->>'extension' IN ('jpg','jpeg') AND p_payload->>'mime_type'<>'image/jpeg') OR (p_payload->>'extension'='png' AND p_payload->>'mime_type'<>'image/png') OR (p_payload->>'extension'='pdf' AND p_payload->>'mime_type'<>'application/pdf') OR (p_payload->>'extension'='doc' AND p_payload->>'mime_type'<>'application/msword') OR (p_payload->>'extension'='docx' AND p_payload->>'mime_type'<>'application/vnd.openxmlformats-officedocument.wordprocessingml.document') THEN RAISE EXCEPTION 'invalid_file'; END IF;
    IF length(coalesce(p_payload->>'name','')) NOT BETWEEN 1 AND 255 OR coalesce(p_payload->>'mime_type','') NOT IN ('application/pdf','image/jpeg','image/png','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document') OR coalesce((p_payload->>'size')::bigint,0) NOT BETWEEN 1 AND 5242880 OR coalesce(p_payload->>'extension','') NOT IN ('pdf','jpg','jpeg','png','doc','docx') THEN RAISE EXCEPTION 'invalid_file'; END IF;
+   SELECT * INTO a FROM public.faculty_complaint_attachments WHERE complaint_id=cid AND name=p_payload->>'name' AND size=(p_payload->>'size')::bigint AND mime_type=p_payload->>'mime_type' AND NOT uploaded ORDER BY created_at LIMIT 1;
+   IF FOUND THEN RETURN jsonb_build_object('file',to_jsonb(a)); END IF;
    IF (SELECT count(*) FROM public.faculty_complaint_attachments WHERE complaint_id=cid)>=5 THEN RAISE EXCEPTION 'five_files_maximum'; END IF;
    INSERT INTO public.faculty_complaint_attachments(complaint_id,name,path,mime_type,size) VALUES(cid,p_payload->>'name',cid::text||'/'||gen_random_uuid()::text||'.'||(p_payload->>'extension'),p_payload->>'mime_type',(p_payload->>'size')::bigint) RETURNING * INTO a;
   ELSE
@@ -216,17 +145,3 @@ BEGIN
  INSERT INTO public.faculty_complaint_events(complaint_id,action,notes,is_public,actor_id) VALUES(cid,p_action,notes,CASE WHEN secret_valid THEN true ELSE p_action NOT IN ('study','refer') OR coalesce((p_payload->>'is_public')::boolean,false) END,CASE WHEN secret_valid THEN NULL ELSE uid END) RETURNING id INTO eid;
  RETURN jsonb_build_object('id',cid,'event_id',eid);
 END $$;
-REVOKE ALL ON FUNCTION public.faculty_complaint_api(text,jsonb,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.faculty_complaint_api(text,jsonb,text) TO anon,authenticated,service_role;
-
-CREATE FUNCTION public.faculty_complaint_notification_targets(p_event uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
-DECLARE e public.faculty_complaint_events; c public.faculty_complaints; recipients jsonb;
-BEGIN
- SELECT * INTO e FROM public.faculty_complaint_events WHERE id=p_event;
- IF NOT FOUND OR e.action IN ('viewed','file_downloaded','exported') THEN RETURN '{}'::jsonb; END IF;
- SELECT * INTO c FROM public.faculty_complaints WHERE id=e.complaint_id;
- SELECT coalesce(jsonb_agg(jsonb_build_object('user_id',p.id,'email',p.email)),'[]'::jsonb) INTO recipients FROM public.profiles p WHERE public.faculty_complaint_role(p.id,c.id) IS NOT NULL AND p.email IS NOT NULL;
- RETURN jsonb_build_object('event_id',e.id,'action',e.action,'complaint_id',c.id,'reference',c.reference,'recipients',recipients,'complainant_email',CASE WHEN e.is_public AND e.action NOT IN ('remind','add_information','attachment_added') THEN c.complainant_email END);
-END $$;
-REVOKE ALL ON FUNCTION public.faculty_complaint_notification_targets(uuid) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.faculty_complaint_notification_targets(uuid) TO service_role;

@@ -20,6 +20,13 @@ BEGIN
   IF public.faculty_complaint_role(manager_user,c)<>'program_manager' THEN RAISE EXCEPTION 'test_manager_scope_failed'; END IF;
   PERFORM set_config('request.jwt.claim.sub',quality_user::text,true);
   BEGIN PERFORM public.faculty_complaint_api('decide',jsonb_build_object('id',c,'notes','قرار غير مصرح')); RAISE EXCEPTION 'test_quality_decision_failed' USING ERRCODE='XX000'; EXCEPTION WHEN SQLSTATE 'P0001' THEN IF SQLERRM<>'decision_authority_required' THEN RAISE; END IF; END;
+  result:=public.faculty_complaint_api('list',jsonb_build_object('page',0));
+  IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(result->'items') item WHERE item->>'id'=c::text) THEN RAISE EXCEPTION 'test_list_failed'; END IF;
+  result:=public.faculty_complaint_api('export',jsonb_build_object('page',0));
+  IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(result->'items') item WHERE item->>'id'=c::text) THEN RAISE EXCEPTION 'test_export_failed'; END IF;
+  PERFORM public.faculty_complaint_api('study',jsonb_build_object('id',c,'notes','internal-only-test','is_public',false));
+  result:=public.faculty_complaint_api('detail',jsonb_build_object('id',c),token);
+  IF EXISTS(SELECT 1 FROM jsonb_array_elements(result->'events') item WHERE item->>'notes'='internal-only-test') THEN RAISE EXCEPTION 'test_internal_notes_leaked'; END IF;
   PERFORM public.faculty_complaint_api('acknowledge',jsonb_build_object('id',c));
   PERFORM set_config('request.jwt.claim.sub',vice_user::text,true);
   BEGIN PERFORM public.faculty_complaint_api('close',jsonb_build_object('id',c)); RAISE EXCEPTION 'test_close_without_decision_failed' USING ERRCODE='XX000'; EXCEPTION WHEN SQLSTATE 'P0001' THEN IF SQLERRM<>'decision_required_before_close' THEN RAISE; END IF; END;

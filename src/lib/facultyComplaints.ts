@@ -41,6 +41,6 @@ export async function uploadFacultyFile(id: string, token: string, file: File) {
  const ext=file.name.split('.').pop()!.toLowerCase();
  const prepared=await facultyCall('prepare_file',{id,name:file.name,size:file.size,mime_type:fileMime[ext],extension:ext},token);
  const {error}=await supabase.storage.from('faculty-complaint-attachments').uploadToSignedUrl(prepared.upload.path,prepared.upload.token,file,{contentType:fileMime[ext]});
- if(error) throw new Error('upload_failed');
+ if(error && !/already exists|duplicate/i.test(error.message||'')) throw new Error('upload_failed');
  await facultyCall('finalize_file',{id,file_id:prepared.file.id},token);
 }
