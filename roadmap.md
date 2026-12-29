@@ -33,3 +33,9 @@
 - [x] Add isolated confidential records, capability tracking, scoped permissions and audited transitions.
 - [x] Add submission, tracking, management, private files, event emails and Huda-only archive/export.
 - [x] Verify public pages, real Huda management/CSV download, global-admin exclusion and student faculty-option redirect; 20 unit tests passed. Transactional live-data checks covered submission/tracking, deadlines, lists/export, decisions, joint/name exclusions, file declarations/retries and immutable history, with all test data rolled back. Authorized Ahmed email has a sent record. Full browser submission with actual attachment transfer and every real-account screen were not exercised.
+
+# Dean handover 2026-12-29
+- [x] Create dean account mikael.elrefady@limu.edu.ly with dean role
+- [ ] Transfer faculty_complaint_permissions dean row to the new account
+- [ ] Remove all roles from mohammed.benseleem@limu.edu.ly and disable his sign-in
+- [ ] Verify the new dean can sign in and reach the faculty complaints screen
