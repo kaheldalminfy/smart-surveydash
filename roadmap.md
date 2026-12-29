@@ -39,4 +39,5 @@
 - [x] Transfer faculty_complaint_permissions dean row to the new account
 - [x] Remove all roles from mohammed.benseleem@limu.edu.ly and disable his sign-in
 - [x] Verify the new dean can sign in and reach the faculty complaints screen
-- [ ] Assign a program_manager for برنامج القانون (vacant after the dean handover)
+- [x] Assign يحي الجويفي (yahya.aljuwaifi@limu.edu.ly) as program_manager for برنامج القانون only
+- [x] Verify real sign-in with the temporary password: forced password change, dashboard shows مدير البرنامج, faculty-complaints access returns manager=true, no console errors
